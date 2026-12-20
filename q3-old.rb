@@ -72,12 +72,13 @@ cols = p.add_cols(@values.size)
 rows = p.add_rows(@stages.size+@values.size-1)
 #rows = p.add_rows(@stages.size)
 
-#Stage Constraints
-@stages.each {|stage| rows[stage].set_bounds(Rglpk::GLP_UP, 0, 1)}
+#Stage Constraints - exactly one position per stage
+@stages.each {|stage| rows[stage].set_bounds(Rglpk::GLP_FX, 1, 1)}
 
 #Value Constraints
-# Note: Must offset the rows by the count of the stages, since the stage constraint was implemented first
-[*1..@values.size-2].each {|value_id| rows[@stages.size+value_id].set_bounds(Rglpk::GLP_UP, 0, 0)}
+# Note: Must offset the rows by the count of the stages, since the stage constraint was implemented first.
+# Value 0 (the top of the triangle) has no flow row, so value_id 1 is row @stages.size, value_id 2 is row @stages.size+1, and so on.
+[*1..@values.size-1].each {|value_id| rows[@stages.size+value_id-1].set_bounds(Rglpk::GLP_UP, 0, 0)}
 
 #Set the objective function co-efficients
 p.obj.coefs = @values
@@ -118,11 +119,7 @@ p.set_matrix(@constraint_matrix)
 
 # Make all decision variables binary
 p.cols.each{|c| c.kind = Rglpk::GLP_BV}
-solution_method = :mip
-value_method = :mip_val
-p.send(solution_method, {:presolve => Rglpk::GLP_ON})
-p.mip
-z = p.obj.get
+p.mip(:presolve => Rglpk::GLP_ON)
 
 @sum = 0
 p "Path"

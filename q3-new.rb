@@ -92,16 +92,26 @@ end
 
 test_matrix = Matrix[*matrix_rows] 
 
+# Squares are numbered 0..24 row by row, so the center (row 3, column 3) is id 12.
+# Entry [i, j] of test_matrix**n is the chance of going from square i to square j in n seconds.
+center_id = squares.find {|square| square[:row] == 3 && square[:column] == 3}[:id]
+edge_ids = squares.select {|square| square[:edge?]}.map {|square| square[:id]}
+
 # Answer 1
-p "The probability that the ant is on the center square after 15 seconds is about #{(test_matrix**15)[3,3].round(3)*100}%"
+center_after_15 = (test_matrix**15)[center_id, center_id]
+p "The probability that the ant is on the center square after 15 seconds is about #{(center_after_15*100).round(2)}%"
+# => about 4.12%
 
 # Answer 2
-p "The probability that the ant is on one of the outermost squares after 1 hour is about #{((test_matrix**3600)[0,0]*16).round(2)*100}%"
+after_1_hour = test_matrix**3600
+edge_after_1_hour = edge_ids.sum {|edge_id| after_1_hour[center_id, edge_id]}
+p "The probability that the ant is on one of the outermost squares after 1 hour is about #{(edge_after_1_hour*100).round(2)}%"
+# => about 64.0%
 
 # Additional Comments
 # Answer 2 is equal to the steady state probability distribution. 
 # I will demonstrate by solving the system of equations below.
-matrix = matrix_rows
+matrix = matrix_rows.map(&:dup)
 
 # Generate the pi constraint. '2' is used in the final column because when the identity matrix is subtracted,
 # it will become '1' like the other columns in the pi constraint row.
@@ -126,7 +136,7 @@ constants = Matrix[*constants]
 steady_state_matrix = coefficients.inverse*constants
 
 # Print 1 hour distribution
-test_matrix_vector = ids.count.times.collect{|i| (test_matrix**3600)[i,0].round(2) }
+test_matrix_vector = ids.count.times.collect{|i| after_1_hour[center_id,i].round(2) }
 p "The probability distribution after 1 hour is #{test_matrix_vector}"
 
 
