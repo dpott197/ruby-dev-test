@@ -132,6 +132,18 @@ p "Path"
 end
 p "Total Cost: #{@sum}"
 
+# Cross-check with dynamic programming
+# Why the integer program: it states the problem as constraints, so a new rule
+# (e.g. "skip these positions" or "use at most three nodes over 90") is one more row.
+# The bottom-up pass below only solves the plain version, but it runs in O(n) with no
+# native dependencies, so it is a quick independent check of the solver's answer.
+@rows = @stages.map {|stage| @values[stage*(stage+1)/2, stage+1]}
+@dp_best = @rows.reverse.reduce do |below, row|
+  row.each_with_index.map {|value, i| value + [below[i], below[i+1]].max}
+end.first
+p "DP Check: #{@dp_best}"
+raise "Integer program (#{@sum}) and DP (#{@dp_best}) disagree" unless @dp_best == @sum
+
 # Solution
 # [Stage, Position]: Cost
 # [0, 0]: 75
